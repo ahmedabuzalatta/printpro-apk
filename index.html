@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>برنت برو | PrintPro - تطبيق طلبيات الطباعة والمجسمات</title>
+
+    <!-- PWA & Mobile App Meta Tags -->
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="برنت برو">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="description" content="تطبيق برنت برو لتصميم وطباعة الصور والنصوص على التيشيرتات والأكواب والكفرات بواقعية عالية">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;500;600;700;800;900&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        amiri: ['Amiri', 'serif'],
+                        kufi: ['Reem Kufi', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#4F46E5',
+                        accent: '#7C3AED',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #e2e8f0;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Mobile App Shell on Desktop, Edge-to-Edge on Mobile */
+        #appShell {
+            width: 100%;
+            min-height: 100dvh;
+            background-color: #F8FAFC;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            margin: 0 auto;
+            transition: max-width 0.3s ease;
+        }
+
+        @media (min-width: 520px) {
+            body {
+                background: radial-gradient(circle at top right, #e0e7ff 0%, #f1f5f9 50%, #e2e8f0 100%);
+                padding: 16px 0;
+            }
+            #appShell.mobile-frame {
+                max-width: 460px;
+                min-height: calc(100dvh - 32px);
+                border-radius: 32px;
+                box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08);
+                overflow: hidden;
+            }
+            #appShell.expanded-frame {
+                max-width: 960px;
+                min-height: calc(100dvh - 32px);
+                border-radius: 28px;
+                box-shadow: 0 20px 50px -15px rgba(15, 23, 42, 0.16);
+                overflow: hidden;
+            }
+        }
+
+        /* Hide scrollbars for horizontal carousels */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Studio dotted canvas backdrop */
+        .studio-stage-bg {
+            background-color: #f1f5f9;
+            background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+            background-size: 18px 18px;
+        }
+
+        /* Custom mobile range slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #e2e8f0;
+            height: 6px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4F46E5;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.4);
+        }
+
+        /* Bottom tab bar safe area */
+        .bottom-nav-bar {
+            padding-bottom: calc(8px + var(--safe-bottom));
+        }
+
+        /* Print styles for receipt */
+        @media print {
+            body * { visibility: hidden; }
+            #receiptPrintable, #receiptPrintable * { visibility: visible; }
+            #receiptPrintable {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                background: white;
+                padding: 20px;
+                box-shadow: none !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== MOBILE APP SHELL ==================== -->
+    <div id="appShell" class="mobile-frame">
+
+        <!-- ==================== TOP APP BAR ==================== -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="headerShopName" class="text-sm font-black text-slate-900 leading-none">برنت برو</h1>
+                    <span class="text-[10px] font-bold text-indigo-600">PrintPro App</span>
+                </div>
+            </div>
+
+            <!-- Right Actions: Currency + Install + Expand (Desktop) -->
+            <div class="flex items-center gap-1.5">
+                <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-slate-100 text-slate-700 text-[11px] font-extrabold rounded-xl px-2 py-1.5 outline-none border border-slate-200 cursor-pointer">
+                    <option value="ILS" selected>₪ شيكل</option>
+                    <option value="SAR">ر.س ريال</option>
+                    <option value="JOD">د.أ دينار</option>
+                    <option value="USD">$ دولار</option>
+                </select>
+
+                <button id="installAppBtn" onclick="triggerInstallPWA()" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold flex items-center gap-1 transition border border-indigo-100">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                    <span>تثبيت</span>
+                </button>
+
+                <!-- Desktop-only width toggle -->
+                <button onclick="toggleShellWidth()" title="توسيع / وضع الهاتف" class="hidden sm:flex p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" /></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== MAIN SCROLLABLE VIEWPORT ==================== -->
+        <main class="flex-1 overflow-y-auto pb-24">
+
+            <!-- ========================================================= -->
+            <!-- TAB 1: HOME (PRODUCTS CATALOG)                            -->
+            <!-- ========================================================= -->
+            <section id="view-home" class="p-3.5 space-y-4">
+                <!-- Hero Banner -->
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-5 text-white shadow-lg shadow-indigo-200">
+                    <div class="relative z-10">
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[10px] font-extrabold mb-2">جودة طباعة احترافية 100%</span>
+                        <h2 class="text-xl font-black leading-snug mb-1">صمّم منتجك بلمسة واحدة</h2>
+                        <p class="text-xs text-indigo-100/90 mb-4 max-w-[260px]">ارفع صورتك أو اكتب عبارتك وشاهدها بواقعية على المجسم قبل الطباعة.</p>
+                        <button onclick="openProductInStudio('tshirt')" class="px-4 py-2 rounded-xl bg-white text-indigo-700 font-extrabold text-xs shadow-md active:scale-95 transition inline-flex items-center gap-1.5">
+                            <span>ابدأ التصميم الآن</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+                        </button>
+                    </div>
+                    <!-- Decorative circles -->
+                    <div class="absolute -left-8 -bottom-10 w-36 h-36 rounded-full bg-white/10"></div>
+                    <div class="absolute left-12 -top-8 w-24 h-24 rounded-full bg-violet-400/20"></div>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                    <button onclick="filterCatalog('all')" data-cat="all" class="cat-pill shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition">الكل</button>
+                    <button onclick="filterCatalog('apparel')" data-cat="apparel" class="cat-pill shrink-0 px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">ملابس</button>
+                    <button onclick="filterCatalog('mugs')" data-cat="mugs" class="cat-pill shrink-0 px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">أكواب</button>
+                    <button onclick="filterCatalog('accessories')" data-cat="accessories" class="cat-pill shrink-0 px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">إكسسوارات</button>
+                </div>
+
+                <!-- Products Grid -->
+                <div id="catalogGrid" class="grid grid-cols-2 gap-3">
+                    <!-- Populated by JS -->
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 2: INTERACTIVE TOUCH MOCKUP STUDIO                    -->
+            <!-- ========================================================= -->
+            <section id="view-studio" class="hidden flex flex-col">
+                <!-- Interactive Canvas Stage -->
+                <div class="studio-stage-bg relative border-b border-slate-200">
+                    <!-- Floating Top Controls on Stage -->
+                    <div class="absolute top-2.5 inset-x-3 z-10 flex items-center justify-between pointer-events-none">
+                        <!-- Front/Back Toggle -->
+                        <div id="studioViewToggle" class="pointer-events-auto flex bg-white/90 backdrop-blur-sm p-0.5 rounded-xl shadow-sm border border-slate-200/80">
+                            <button onclick="setStudioView('front')" id="btnViewFront" class="px-3 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white transition">الأمام</button>
+                            <button onclick="setStudioView('back')" id="btnViewBack" class="px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600 transition">الخلف</button>
+                        </div>
+
+                        <!-- Safe Zone Toggle & Download -->
+                        <div class="pointer-events-auto flex items-center gap-1.5">
+                            <button onclick="toggleSafeZone()" id="btnSafeZone" title="إطار الطباعة الآمنة" class="p-2 rounded-xl bg-white/90 backdrop-blur-sm text-indigo-600 shadow-sm border border-slate-200/80 active:scale-95 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 20.25h-4.5m4.5 0v-4.5m0 4.5L15 15" /></svg>
+                            </button>
+                            <button onclick="downloadStudioPNG()" title="حفظ المعاينة PNG" class="p-2 rounded-xl bg-slate-900/90 text-white shadow-sm active:scale-95 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Container -->
+                    <div class="w-full max-w-[420px] mx-auto aspect-square relative select-none">
+                        <canvas id="mockupCanvas" class="w-full h-full block touch-none cursor-grab active:cursor-grabbing"></canvas>
+                    </div>
+
+                    <!-- Gesture Hint Pill -->
+                    <div class="absolute bottom-2 inset-x-0 flex justify-center pointer-events-none">
+                        <span class="px-3 py-1 rounded-full bg-slate-900/70 backdrop-blur-sm text-white text-[10px] font-bold">
+                            اسحب بإصبع للتحريك • كبّر ودوّر بإصبعين
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Studio Tool Tabs (Compact Mobile Sheet) -->
+                <div class="bg-white border-b border-slate-200">
+                    <div class="grid grid-cols-4 border-b border-slate-100 px-2 pt-2 gap-1">
+                        <button onclick="switchStudioTool('product')" id="stab-product" class="studio-tab py-2 rounded-t-xl text-[11px] font-extrabold text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50/50 transition">المنتج واللون</button>
+                        <button onclick="switchStudioTool('artwork')" id="stab-artwork" class="studio-tab py-2 rounded-t-xl text-[11px] font-bold text-slate-500 border-b-2 border-transparent transition">صورة / ملصق</button>
+                        <button onclick="switchStudioTool('text')" id="stab-text" class="studio-tab py-2 rounded-t-xl text-[11px] font-bold text-slate-500 border-b-2 border-transparent transition">نص</button>
+                        <button onclick="switchStudioTool('transform')" id="stab-transform" class="studio-tab py-2 rounded-t-xl text-[11px] font-bold text-slate-500 border-b-2 border-transparent transition">تعديل</button>
+                    </div>
+
+                    <div class="p-3.5">
+                        <!-- Tool 1: Product & Color -->
+                        <div id="spanel-product" class="space-y-3">
+                            <div id="studioProductStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                                <!-- Populated by JS -->
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-[11px] font-extrabold text-slate-700">اختر لون المنتج</span>
+                                    <span id="studioColorName" class="text-[11px] font-bold text-indigo-600">أبيض</span>
+                                </div>
+                                <div id="studioColorStrip" class="flex gap-2 overflow-x-auto no-scrollbar py-1 px-0.5">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tool 2: Upload Photo / Stickers -->
+                        <div id="spanel-artwork" class="hidden space-y-3">
+                            <label for="galleryUpload" class="flex items-center justify-center gap-2.5 w-full py-3 px-4 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 text-indigo-700 cursor-pointer active:scale-[0.99] transition">
+                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+                                <span class="text-xs font-extrabold">رفع صورة من الاستوديو / المعرض</span>
+                                <input id="galleryUpload" type="file" accept="image/*" class="hidden" onchange="handleGalleryUpload(event)">
+                            </label>
+
+                            <div>
+                                <span class="block text-[11px] font-bold text-slate-500 mb-2">أو اختر من الملصقات والشعارات الجاهزة:</span>
+                                <div id="stickerLibrary" class="grid grid-cols-4 gap-2">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tool 3: Custom Text -->
+                        <div id="spanel-text" class="hidden space-y-3">
+                            <div class="flex gap-2">
+                                <input type="text" id="textInput" placeholder="اكتب نصك هنا (عربي / English)..." class="flex-1 px-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <button onclick="addTextLayer()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold active:scale-95 transition shrink-0">إضافة</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="textFont" onchange="updateSelectedTextStyle()" class="px-2.5 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-white outline-none">
+                                    <option value="Cairo">Cairo (عصري)</option>
+                                    <option value="Amiri">Amiri (نسخ)</option>
+                                    <option value="Reem Kufi">Reem Kufi (كوفي)</option>
+                                    <option value="Arial Black">Bold (إنجليزي)</option>
+                                </select>
+                                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-2.5">
+                                    <label class="flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
+                                        <input type="checkbox" id="textOutline" onchange="updateSelectedTextStyle()" class="accent-indigo-600">
+                                        تحديد خارجي
+                                    </label>
+                                    <input type="color" id="textColorPicker" value="#1e293b" oninput="updateSelectedTextStyle()" class="w-7 h-7 rounded-lg border-0 bg-transparent cursor-pointer">
+                                </div>
+                            </div>
+                            <!-- Quick Text Color Swatches -->
+                            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                                <span class="text-[10px] font-bold text-slate-400 shrink-0">ألوان سريعة:</span>
+                                <button onclick="setQuickTextColor('#ffffff')" class="w-6 h-6 rounded-full border border-slate-300 bg-white shrink-0"></button>
+                                <button onclick="setQuickTextColor('#0f172a')" class="w-6 h-6 rounded-full bg-slate-900 shrink-0"></button>
+                                <button onclick="setQuickTextColor('#4F46E5')" class="w-6 h-6 rounded-full bg-indigo-600 shrink-0"></button>
+                                <button onclick="setQuickTextColor('#e11d48')" class="w-6 h-6 rounded-full bg-rose-600 shrink-0"></button>
+                                <button onclick="setQuickTextColor('#eab308')" class="w-6 h-6 rounded-full bg-yellow-500 shrink-0"></button>
+                                <button onclick="setQuickTextColor('#10b981')" class="w-6 h-6 rounded-full bg-emerald-500 shrink-0"></button>
+                            </div>
+                        </div>
+
+                        <!-- Tool 4: Layers & Transform -->
+                        <div id="spanel-transform" class="hidden space-y-3">
+                            <!-- Active Layers Strip -->
+                            <div id="layersStrip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                                <!-- Populated by JS -->
+                            </div>
+
+                            <!-- Precision Sliders -->
+                            <div class="grid grid-cols-3 gap-3">
+                                <div>
+                                    <div class="flex justify-between text-[10px] font-bold text-slate-600 mb-1">
+                                        <span>الحجم</span><span id="lblScale" class="text-indigo-600">100%</span>
+                                    </div>
+                                    <input type="range" id="rngScale" min="20" max="240" value="100" oninput="onSliderTransform('scale', this.value)" class="w-full">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[10px] font-bold text-slate-600 mb-1">
+                                        <span>التدوير</span><span id="lblRotate" class="text-indigo-600">0°</span>
+                                    </div>
+                                    <input type="range" id="rngRotate" min="-180" max="180" value="0" oninput="onSliderTransform('rotation', this.value)" class="w-full">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[10px] font-bold text-slate-600 mb-1">
+                                        <span>الشفافية</span><span id="lblOpacity" class="text-indigo-600">100%</span>
+                                    </div>
+                                    <input type="range" id="rngOpacity" min="20" max="100" value="100" oninput="onSliderTransform('opacity', this.value)" class="w-full">
+                                </div>
+                            </div>
+
+                            <!-- Quick Actions Row -->
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="centerActiveLayer()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 text-[11px] font-bold transition">توسيط</button>
+                                    <button onclick="flipActiveLayer()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 text-[11px] font-bold transition">قلب أفقي</button>
+                                    <button onclick="deleteActiveLayer()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-bold transition">حذف</button>
+                                </div>
+                                <label class="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-800 cursor-pointer">
+                                    <input type="checkbox" id="realisticBlendCheck" checked onchange="renderCanvas()" class="w-4 h-4 accent-indigo-600 rounded">
+                                    <span>دمج واقعي</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sticky Studio Order Configuration Card -->
+                <div class="p-3.5 space-y-3">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+                        <!-- Sizes -->
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-extrabold text-slate-700 shrink-0">المقاس:</span>
+                            <div id="studioSizePills" class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Print Type & Quantity -->
+                        <div class="grid grid-cols-12 gap-2 items-center">
+                            <div class="col-span-7">
+                                <select id="studioPrintType" onchange="updateStudioPrice()" class="w-full px-2.5 py-2 text-[11px] font-extrabold border border-slate-200 rounded-xl bg-slate-50 outline-none">
+                                    <option value="dtf">طباعة ديجيتال DTF</option>
+                                    <option value="thermal">طباعة حرارية (+2$)</option>
+                                    <option value="embroidery">تطريز فاخر (+5$)</option>
+                                </select>
+                            </div>
+                            <div class="col-span-5 flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-1">
+                                <button onclick="stepStudioQty(-1)" class="w-7 h-7 rounded-lg bg-white font-black text-slate-700 shadow-sm active:scale-95">-</button>
+                                <span id="studioQtyVal" class="text-xs font-black text-slate-900">1</span>
+                                <button onclick="stepStudioQty(1)" class="w-7 h-7 rounded-lg bg-white font-black text-slate-700 shadow-sm active:scale-95">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Live Price + Add to Cart CTA -->
+                        <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 block">الإجمالي</span>
+                                <span id="studioTotalPrice" class="text-lg font-black text-slate-900">0</span>
+                            </div>
+                            <button onclick="addDesignToCart()" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs shadow-md shadow-indigo-200 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                                <span>أضف للسلة</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 3: CART & CHECKOUT                                    -->
+            <!-- ========================================================= -->
+            <section id="view-cart" class="hidden p-3.5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-black text-slate-900">سلة المشتريات</h2>
+                    <button onclick="switchTab('studio')" class="text-xs font-extrabold text-indigo-600">+ تصميم منتج جديد</button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="cartEmpty" class="hidden bg-white rounded-3xl border border-slate-200 p-10 text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" /></svg>
+                    </div>
+                    <h3 class="text-sm font-black text-slate-800 mb-1">السلة فارغة حالياً</h3>
+                    <p class="text-xs text-slate-500 mb-4">اختر منتجاً وضع تصميمك عليه بلمسة واحدة</p>
+                    <button onclick="switchTab('home')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">تصفح المنتجات</button>
+                </div>
+
+                <!-- Cart Content -->
+                <div id="cartBody" class="space-y-4">
+                    <div id="cartList" class="space-y-2.5">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- Summary Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 text-xs">
+                        <div class="flex justify-between font-bold text-slate-600">
+                            <span>المجموع الفرعي</span>
+                            <span id="cartSubtotal">0</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-slate-600">
+                            <span>رسوم التوصيل</span>
+                            <span id="cartShipping">0</span>
+                        </div>
+                        <div class="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-100">
+                            <span>الإجمالي النهائي</span>
+                            <span id="cartGrandTotal" class="text-indigo-600">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Checkout Form -->
+                    <form id="checkoutForm" onsubmit="submitOrder(event)" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                        <h3 class="text-sm font-black text-slate-900 border-b border-slate-100 pb-2">بيانات التوصيل والدفع</h3>
+                        <input type="text" id="chkName" required placeholder="الاسم الكامل *" class="w-full px-3.5 py-2.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="tel" id="chkPhone" required placeholder="رقم الجوال / واتساب *" class="w-full px-3.5 py-2.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="text" id="chkAddress" required placeholder="المدينة والعنوان بالتفصيل *" class="w-full px-3.5 py-2.5 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <textarea id="chkNotes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full px-3.5 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+
+                        <!-- Payment Method -->
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-bold">
+                                <input type="radio" name="payMethod" value="الدفع عند الاستلام" checked class="accent-indigo-600">
+                                <span>عند الاستلام</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-bold">
+                                <input type="radio" name="payMethod" value="تحويل بنكي" class="accent-indigo-600">
+                                <span>تحويل بنكي</span>
+                            </label>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-lg shadow-emerald-200 active:scale-[0.99] transition">
+                            تأكيد وإرسال الطلب ✓
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 4: ORDERS & PRINT SHOP ADMIN                          -->
+            <!-- ========================================================= -->
+            <section id="view-orders" class="hidden p-3.5 space-y-4">
+                <!-- Segmented Switch -->
+                <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-2xl gap-1">
+                    <button onclick="switchOrdersSubTab('customer')" id="osub-customer" class="py-2 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm transition">طلباتي</button>
+                    <button onclick="switchOrdersSubTab('admin')" id="osub-admin" class="py-2 rounded-xl text-xs font-bold text-slate-600 transition">لوحة المطبعة (إدارة)</button>
+                </div>
+
+                <!-- Sub-view A: Customer Orders Tracking -->
+                <div id="ordersCustomerView" class="space-y-3">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Sub-view B: Print Shop Admin Dashboard -->
+                <div id="ordersAdminView" class="hidden space-y-4">
+                    <!-- Shop Settings Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2.5">
+                        <h3 class="text-xs font-black text-slate-800">إعدادات المطبعة (واتساب الطلبات)</h3>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="adminShopName" placeholder="اسم المطبعة" class="px-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none">
+                            <input type="tel" id="adminShopWhatsApp" placeholder="رقم الواتساب (مثال: 97059...)" class="px-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 outline-none">
+                        </div>
+                        <button onclick="saveShopSettings()" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold active:scale-[0.99] transition">حفظ الإعدادات</button>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-3 text-center">
+                            <span class="text-[10px] font-bold text-slate-400 block">الطلبات</span>
+                            <strong id="kpiTotal" class="text-lg font-black text-slate-900">0</strong>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-3 text-center">
+                            <span class="text-[10px] font-bold text-slate-400 block">قيد التنفيذ</span>
+                            <strong id="kpiPending" class="text-lg font-black text-amber-600">0</strong>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-3 text-center">
+                            <span class="text-[10px] font-bold text-slate-400 block">المبيعات</span>
+                            <strong id="kpiSales" class="text-sm font-black text-emerald-600">0</strong>
+                        </div>
+                    </div>
+
+                    <!-- Admin Orders List -->
+                    <div id="adminOrdersList" class="space-y-3">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ==================== FIXED BOTTOM TAB BAR ==================== -->
+        <nav class="bottom-nav-bar fixed sm:sticky bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 grid grid-cols-4 gap-1">
+            <button onclick="switchTab('home')" id="nav-home" class="btab flex flex-col items-center justify-center py-1 rounded-xl text-indigo-600 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
+                <span class="text-[10px] font-extrabold mt-0.5">الرئيسية</span>
+            </button>
+
+            <button onclick="switchTab('studio')" id="nav-studio" class="btab flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" /></svg>
+                <span class="text-[10px] font-bold mt-0.5">المصمم</span>
+            </button>
+
+            <button onclick="switchTab('cart')" id="nav-cart" class="btab relative flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+                <div class="relative">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" /></svg>
+                    <span id="badgeCart" class="hidden absolute -top-1.5 -left-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-indigo-600 text-white text-[9px] font-black flex items-center justify-center">0</span>
+                </div>
+                <span class="text-[10px] font-bold mt-0.5">السلة</span>
+            </button>
+
+            <button onclick="switchTab('orders')" id="nav-orders" class="btab relative flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+                <div class="relative">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" /></svg>
+                    <span id="badgeOrders" class="hidden absolute -top-1.5 -left-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
+                </div>
+                <span class="text-[10px] font-bold mt-0.5">الطلبات</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- ==================== MODAL: PWA INSTALL & APK GUIDE ==================== -->
+    <div id="installModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" onclick="closeModal('installModal')">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-black text-slate-900">تثبيت تطبيق برنت برو على هاتفك</h3>
+                <button onclick="closeModal('installModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
+                <div class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+                    <strong class="text-indigo-800 block mb-1">📱 على أندرويد (Chrome):</strong>
+                    اضغط على القائمة (⋮) أعلى المتصفح ثم اختر <strong>"تثبيت التطبيق"</strong> أو <strong>"إضافة إلى الشاشة الرئيسية"</strong>.
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <strong class="text-slate-800 block mb-1">🍎 على آيفون (Safari):</strong>
+                    اضغط على زر المشاركة أسفل الشاشة ثم اختر <strong>"إضافة إلى الشاشة الرئيسية" (Add to Home Screen)</strong>.
+                </div>
+                <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                    <strong class="text-emerald-800 block mb-1">📦 تحويله لملف APK (Google Play):</strong>
+                    ارفع هذا الملف على استضافة مجانية (مثل Netlify أو Vercel) ثم أدخل الرابط في موقع <strong>PWABuilder.com</strong> لتصدير ملف APK جاهز خلال دقيقة!
+                </div>
+            </div>
+            <button onclick="closeModal('installModal')" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs">فهمت، شكراً</button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ORDER CONFIRMATION & RECEIPT ==================== -->
+    <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+        <div id="receiptPrintable" class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
+            <div class="text-center border-b border-slate-100 pb-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                </div>
+                <h3 class="text-lg font-black text-slate-900">تم استلام طلبك بنجاح!</h3>
+                <p class="text-xs text-slate-500 mt-0.5">رقم الطلب: <strong id="recOrderId" class="text-indigo-600"></strong></p>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-3 text-xs space-y-1">
+                <p><span class="text-slate-400">الزبون:</span> <strong id="recCustName"></strong></p>
+                <p><span class="text-slate-400">الجوال:</span> <strong id="recCustPhone"></strong></p>
+                <p><span class="text-slate-400">العنوان:</span> <strong id="recCustAddr"></strong></p>
+                <p><span class="text-slate-400">الدفع:</span> <strong id="recPayMethod"></strong></p>
+            </div>
+
+            <div id="recItems" class="space-y-2 max-h-48 overflow-y-auto"></div>
+
+            <div class="flex justify-between items-center pt-3 border-t border-slate-100">
+                <span class="text-xs font-extrabold text-slate-600">الإجمالي المطلوب</span>
+                <strong id="recTotal" class="text-lg font-black text-indigo-600"></strong>
+            </div>
+
+            <div class="no-print space-y-2">
+                <a id="recWhatsAppBtn" href="#" target="_blank" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center gap-2 transition">
+                    <span>إرسال تفاصيل الطلب عبر واتساب</span>
+                </a>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="window.print()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">طباعة الإيصال</button>
+                    <button onclick="closeModal('receiptModal'); switchTab('orders');" class="py-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-xs">متابعة الطلب</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: LIGHTBOX PREVIEW ==================== -->
+    <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('lightboxModal')">
+        <div class="bg-white rounded-3xl max-w-md w-full p-4 space-y-3" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <h4 id="lightboxTitle" class="text-xs font-black text-slate-800">معاينة المجسم</h4>
+                <button onclick="closeModal('lightboxModal')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-xs">✕</button>
+            </div>
+            <img id="lightboxImg" src="" alt="Preview" class="w-full rounded-2xl bg-slate-50 border border-slate-100">
+        </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toastBox" class="fixed top-16 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none px-4"></div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        /* =====================================================================
+           1. DYNAMIC INLINE PWA MANIFEST & INSTALL PROMPT
+           ===================================================================== */
+        let deferredInstallPrompt = null;
+
+        (function registerInlineManifest() {
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#4F46E5"/><path d="M160 175h192v162H160z" fill="#ffffff" opacity="0.2"/><text x="256" y="305" font-family="Arial, sans-serif" font-size="180" font-weight="bold" fill="#ffffff" text-anchor="middle">PP</text></svg>`;
+            const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+            const manifest = {
+                name: 'برنت برو | PrintPro',
+                short_name: 'برنت برو',
+                start_url: '.',
+                display: 'standalone',
+                background_color: '#F8FAFC',
+                theme_color: '#4F46E5',
+                dir: 'rtl',
+                lang: 'ar',
+                icons: [
+                    { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+                    { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+        })();
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        async function triggerInstallPWA() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') showToast('تم تثبيت تطبيق برنت برو بنجاح!');
+                deferredInstallPrompt = null;
+            } else {
+                document.getElementById('installModal').classList.remove('hidden');
+            }
+        }
+
+        function toggleShellWidth() {
+            const shell = document.getElementById('appShell');
+            shell.classList.toggle('mobile-frame');
+            shell.classList.toggle('expanded-frame');
+        }
+
+        /* =====================================================================
+           2. DATA DEFINITIONS (PRODUCTS, COLORS, STICKERS, CURRENCIES)
+           ===================================================================== */
+        const CURRENCIES = {
+            ILS: { symbol: '₪', rate: 3.7, name: 'شيكل' },
+            SAR: { symbol: 'ر.س', rate: 3.75, name: 'ريال' },
+            JOD: { symbol: 'د.أ', rate: 0.71, name: 'دينار' },
+            USD: { symbol: '$', rate: 1, name: 'دولار' }
+        };
+
+        const SHIPPING_USD = 3;
+
+        const PRINT_TYPES = {
+            dtf: { name: 'طباعة ديجيتال DTF', extraUSD: 0 },
+            thermal: { name: 'طباعة حرارية', extraUSD: 2 },
+            embroidery: { name: 'تطريز فاخر', extraUSD: 5 }
+        };
+
+        const PRODUCT_COLORS = [
+            { name: 'أبيض', hex: '#f8fafc', isDark: false },
+            { name: 'أسود', hex: '#1e293b', isDark: true },
+            { name: 'كحلي', hex: '#1e3a5f', isDark: true },
+            { name: 'رمادي', hex: '#94a3b8', isDark: false },
+            { name: 'عنابي', hex: '#7f1d1d', isDark: true },
+            { name: 'زيتي', hex: '#3f4f3c', isDark: true },
+            { name: 'بيج', hex: '#e5dcc5', isDark: false },
+            { name: 'أزرق ملكي', hex: '#2563eb', isDark: true },
+            { name: 'بنفسجي', hex: '#6d28d9', isDark: true },
+            { name: 'وردي ناعم', hex: '#fbcfe8', isDark: false }
+        ];
+
+        const PRODUCTS = {
+            tshirt: {
+                id: 'tshirt', name: 'تي شيرت قطن فاخر', category: 'apparel', baseUSD: 15,
+                hasBack: true, sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+                printArea: { x: 265, y: 215, w: 270, h: 350 }
+            },
+            hoodie: {
+                id: 'hoodie', name: 'هودي شتوي مبطن', category: 'apparel', baseUSD: 28,
+                hasBack: true, sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+                printArea: { x: 275, y: 245, w: 250, h: 255 }
+            },
+            mug: {
+                id: 'mug', name: 'كوب سيراميك سحري', category: 'mugs', baseUSD: 9,
+                hasBack: false, sizes: ['قياسي 11oz'],
+                printArea: { x: 215, y: 245, w: 300, h: 310 }
+            },
+            phonecase: {
+                id: 'phonecase', name: 'كفر جوال مقاوم', category: 'accessories', baseUSD: 12,
+                hasBack: false, sizes: ['iPhone 15/16', 'Samsung S24', 'قياسي'],
+                printArea: { x: 265, y: 290, w: 270, h: 360 }
+            },
+            totebag: {
+                id: 'totebag', name: 'حقيبة قماش توت باج', category: 'accessories', baseUSD: 11,
+                hasBack: false, sizes: ['قياسي'],
+                printArea: { x: 255, y: 310, w: 290, h: 310 }
+            },
+            cap: {
+                id: 'cap', name: 'قبعة كاب رياضية', category: 'accessories', baseUSD: 10,
+                hasBack: false, sizes: ['قياسي'],
+                printArea: { x: 285, y: 255, w: 230, h: 170 }
+            }
+        };
+
+        const STICKERS = [
+            { name: 'إبداع', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="s1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="120" cy="120" r="105" fill="url(#s1)"/><text x="120" y="138" font-family="Cairo,sans-serif" font-size="56" font-weight="900" fill="#fff" text-anchor="middle">إبداع</text></svg>` },
+            { name: 'مغامرة', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><circle cx="120" cy="115" r="95" fill="#0f172a"/><circle cx="162" cy="75" r="20" fill="#f59e0b"/><path d="M40 165 L98 78 L142 136 L168 105 L205 165 Z" fill="#38bdf8"/><text x="120" y="218" font-family="Arial Black,sans-serif" font-size="24" fill="#0f172a" text-anchor="middle">EXPLORE</text></svg>` },
+            { name: 'قهوة', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect x="20" y="20" width="200" height="200" rx="40" fill="#451a03"/><path d="M70 95h85v55c0 22-18 35-42 35s-43-13-43-35V95z" fill="#fef3c7"/><path d="M155 108h16c12 0 18 8 18 18s-6 18-18 18h-16" fill="none" stroke="#fef3c7" stroke-width="12"/><text x="120" y="205" font-family="Cairo,sans-serif" font-size="22" font-weight="800" fill="#fde68a" text-anchor="middle">مزاج القهوة</text></svg>` },
+            { name: 'تاج', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><path d="M35 170L25 80l55 38 40-65 40 65 55-38-10 90z" fill="#eab308" stroke="#a16207" stroke-width="7" stroke-linejoin="round"/><rect x="35" y="178" width="170" height="18" rx="7" fill="#ca8a04"/></svg>` },
+            { name: 'صاروخ', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><circle cx="120" cy="120" r="102" fill="#1e1b4b"/><path d="M120 35c28 32 32 82 24 122H96c-8-40-4-90 24-122z" fill="#f8fafc"/><circle cx="120" cy="100" r="18" fill="#38bdf8"/><path d="M105 162l15 40 15-40z" fill="#f97316"/></svg>` },
+            { name: 'وردة', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><g transform="translate(120,120)"><ellipse rx="28" ry="78" fill="#f43f5e" opacity="0.88"/><ellipse rx="28" ry="78" fill="#fb7185" opacity="0.88" transform="rotate(45)"/><ellipse rx="28" ry="78" fill="#e11d48" opacity="0.88" transform="rotate(90)"/><ellipse rx="28" ry="78" fill="#fda4af" opacity="0.88" transform="rotate(135)"/><circle r="24" fill="#fef08a"/></g></svg>` },
+            { name: 'نجم', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><polygon points="120,22 148,88 220,94 165,140 182,210 120,172 58,210 75,140 20,94 92,88" fill="#f59e0b" stroke="#b45309" stroke-width="6" stroke-linejoin="round"/></svg>` },
+            { name: 'قلب', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><path d="M120 205C120 205 28 145 28 84c0-30 24-52 52-52 18 0 32 10 40 24 8-14 22-24 40-24 28 0 52 22 52 52 0 61-92 121-92 121z" fill="#ef4444"/></svg>` }
+        ];
+
+        /* =====================================================================
+           3. APPLICATION STATE
+           ===================================================================== */
+        let state = {
+            currency: 'ILS',
+            activeTab: 'home',
+            catalogFilter: 'all',
+            // Studio state
+            productId: 'tshirt',
+            view: 'front',
+            colorHex: '#f8fafc',
+            colorName: 'أبيض',
+            size: 'L',
+            qty: 1,
+            showSafeZone: true,
+            // Multi-layer support: [{ id, type: 'image'|'text', img, src, text, font, color, outline, x, y, scale, rotation, opacity, flipX }]
+            layers: [],
+            activeLayerId: null,
+            // Persistent data
+            cart: JSON.parse(localStorage.getItem('pp_pwa_cart') || '[]'),
+            orders: JSON.parse(localStorage.getItem('pp_pwa_orders') || '[]'),
+            shopSettings: JSON.parse(localStorage.getItem('pp_pwa_settings') || '{"name":"برنت برو","whatsapp":""}')
+        };
+
+        const canvas = document.getElementById('mockupCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_SIZE = 800;
+
+        /* =====================================================================
+           4. INITIALIZATION
+           ===================================================================== */
+        window.onload = function () {
+            setupHighDPICanvas();
+            applyShopSettingsUI();
+            renderCatalog();
+            renderStudioStrips();
+            renderStickerLibrary();
+            renderStudioSizes();
+            updateStudioPrice();
+            setupTouchAndMouseGestures();
+
+            // Add an initial sticker layer so the studio looks alive immediately
+            addStickerLayer(0, false);
+
+            // Seed 1 realistic sample order on first launch
+            if (state.orders.length === 0) {
+                seedSampleOrder();
+            }
+            updateBadges();
+        };
+
+        function setupHighDPICanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = LOGICAL_SIZE * dpr;
+            canvas.height = LOGICAL_SIZE * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function seedSampleOrder() {
+            const sampleSnapshot = captureCleanSnapshot();
+            state.orders = [{
+                id: 'PP-2026-1042',
+                date: new Date().toLocaleDateString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                customer: {
+                    name: 'سارة عبد الله (طلب تجريبي)',
+                    phone: '0599112233',
+                    address: 'نابلس - وسط البلد',
+                    notes: 'يرجى التغليف كهدية',
+                    payment: 'الدفع عند الاستلام'
+                },
+                items: [{
+                    productName: 'تي شيرت قطن فاخر',
+                    colorName: 'أبيض',
+                    size: 'L',
+                    printTypeName: 'طباعة ديجيتال DTF',
+                    qty: 2,
+                    unitUSD: 15,
+                    mockupSnapshot: sampleSnapshot,
+                    originalArtwork: state.layers[0]?.src || null
+                }],
+                subtotalUSD: 30,
+                shippingUSD: SHIPPING_USD,
+                totalUSD: 30 + SHIPPING_USD,
+                status: 'قيد الطباعة'
+            }];
+            localStorage.setItem('pp_pwa_orders', JSON.stringify(state.orders));
+        }
+
+        /* =====================================================================
+           5. HELPERS & NAVIGATION
+           ===================================================================== */
+        function formatPrice(usd) {
+            const c = CURRENCIES[state.currency];
+            const val = (usd * c.rate).toFixed(state.currency === 'JOD' ? 2 : 0);
+            return `${val} ${c.symbol}`;
+        }
+
+        function changeCurrency(curr) {
+            state.currency = curr;
+            renderCatalog();
+            updateStudioPrice();
+            renderCart();
+            renderOrdersViews();
+            showToast(`تم التحويل إلى ${CURRENCIES[curr].name}`);
+        }
+
+        function showToast(msg, type = 'dark') {
+            const box = document.getElementById('toastBox');
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+            el.className = `${bg} text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-xl transition-all duration-300 opacity-0 -translate-y-2`;
+            el.textContent = msg;
+            box.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 2400);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            ['home', 'studio', 'cart', 'orders'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`nav-${t}`);
+                if (t === tab) {
+                    btn.classList.add('text-indigo-600');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('text-indigo-600');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+            if (tab === 'studio') renderCanvas();
+            if (tab === 'cart') renderCart();
+            if (tab === 'orders') renderOrdersViews();
+        }
+
+        function updateBadges() {
+            const cartCount = state.cart.reduce((s, i) => s + i.qty, 0);
+            const bCart = document.getElementById('badgeCart');
+            bCart.textContent = cartCount;
+            bCart.classList.toggle('hidden', cartCount === 0);
+
+            const activeOrders = state.orders.filter(o => o.status !== 'مكتمل').length;
+            const bOrd = document.getElementById('badgeOrders');
+            bOrd.textContent = activeOrders;
+            bOrd.classList.toggle('hidden', activeOrders === 0);
+        }
+
+        /* =====================================================================
+           6. HOME CATALOG RENDERING
+           ===================================================================== */
+        function filterCatalog(cat) {
+            state.catalogFilter = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                const active = btn.dataset.cat === cat;
+                btn.className = active
+                    ? 'cat-pill shrink-0 px-4 py-2 rounded-2xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
+                    : 'cat-pill shrink-0 px-4 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
+            });
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('catalogGrid');
+            const list = Object.values(PRODUCTS).filter(p => state.catalogFilter === 'all' || p.category === state.catalogFilter);
+            grid.innerHTML = list.map(p => `
+                <div onclick="openProductInStudio('${p.id}')" class="bg-white rounded-3xl border border-slate-200/90 p-3 shadow-sm hover:shadow-md active:scale-[0.98] transition cursor-pointer flex flex-col">
+                    <div class="w-full aspect-square rounded-2xl bg-slate-50 flex items-center justify-center mb-2.5 overflow-hidden">
+                        ${getProductMiniSVG(p.id)}
+                    </div>
+                    <h3 class="text-xs font-extrabold text-slate-900 leading-snug mb-1">${p.name}</h3>
+                    <div class="mt-auto flex items-center justify-between pt-1">
+                        <span class="text-xs font-black text-indigo-600">${formatPrice(p.baseUSD)}</span>
+                        <span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">صمّم الآن</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getProductMiniSVG(id) {
+            const svgs = {
+                tshirt: `<svg class="w-20 h-20 text-indigo-500" viewBox="0 0 100 100"><path d="M32 16 Q50 26 68 16 L84 26 L94 45 L80 54 L74 44 L74 88 Q50 92 26 88 L26 44 L20 54 L6 45 L16 26 Z" fill="#e0e7ff" stroke="#4F46E5" stroke-width="3" stroke-linejoin="round"/></svg>`,
+                hoodie: `<svg class="w-20 h-20 text-violet-500" viewBox="0 0 100 100"><path d="M35 20 Q50 6 65 20 L82 28 L92 66 L78 70 L72 44 L72 88 L28 88 L28 44 L22 70 L8 66 L18 28 Z" fill="#ede9fe" stroke="#7C3AED" stroke-width="3" stroke-linejoin="round"/><rect x="36" y="62" width="28" height="16" rx="4" fill="#ddd6fe" stroke="#7C3AED" stroke-width="2"/></svg>`,
+                mug: `<svg class="w-20 h-20 text-sky-500" viewBox="0 0 100 100"><path d="M68 35 C86 35 86 68 68 68" fill="none" stroke="#0284c7" stroke-width="7" stroke-linecap="round"/><rect x="22" y="24" width="48" height="56" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/></svg>`,
+                phonecase: `<svg class="w-20 h-20 text-slate-700" viewBox="0 0 100 100"><rect x="30" y="12" width="40" height="76" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="3"/><rect x="36" y="18" width="16" height="18" rx="4" fill="#1e293b"/><circle cx="41" cy="23" r="2.5" fill="#38bdf8"/><circle cx="41" cy="31" r="2.5" fill="#38bdf8"/></svg>`,
+                totebag: `<svg class="w-20 h-20 text-amber-600" viewBox="0 0 100 100"><path d="M36 32 C36 10 64 10 64 32" fill="none" stroke="#d97706" stroke-width="4"/><path d="M24 32 H76 L80 86 H20 Z" fill="#fef3c7" stroke="#d97706" stroke-width="3" stroke-linejoin="round"/></svg>`,
+                cap: `<svg class="w-20 h-20 text-emerald-600" viewBox="0 0 100 100"><path d="M20 62 C20 26 80 26 80 62 Z" fill="#d1fae5" stroke="#059669" stroke-width="3"/><path d="M16 62 Q50 54 84 62 Q86 74 50 76 Q14 74 16 62 Z" fill="#a7f3d0" stroke="#059669" stroke-width="3"/></svg>`
+            };
+            return svgs[id] || '';
+        }
+
+        function openProductInStudio(productId) {
+            selectStudioProduct(productId);
+            switchTab('studio');
+        }
+
+        /* =====================================================================
+           7. STUDIO CONTROLS & MULTI-LAYER MANAGEMENT
+           ===================================================================== */
+        function switchStudioTool(tool) {
+            ['product', 'artwork', 'text', 'transform'].forEach(t => {
+                document.getElementById(`spanel-${t}`).classList.toggle('hidden', t !== tool);
+                const btn = document.getElementById(`stab-${t}`);
+                btn.className = t === tool
+                    ? 'studio-tab py-2 rounded-t-xl text-[11px] font-extrabold text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50/50 transition'
+                    : 'studio-tab py-2 rounded-t-xl text-[11px] font-bold text-slate-500 border-b-2 border-transparent transition';
+            });
+            if (tool === 'transform') syncTransformUI();
+        }
+
+        function renderStudioStrips() {
+            const pStrip = document.getElementById('studioProductStrip');
+            pStrip.innerHTML = Object.values(PRODUCTS).map(p => `
+                <button onclick="selectStudioProduct('${p.id}')" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${p.id === state.productId ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                    ${p.name}
+                </button>
+            `).join('');
+
+            const cStrip = document.getElementById('studioColorStrip');
+            cStrip.innerHTML = PRODUCT_COLORS.map(c => `
+                <button onclick="selectStudioColor('${c.hex}', '${c.name}')" title="${c.name}"
+                    class="shrink-0 w-8 h-8 rounded-full border-2 transition ${c.hex === state.colorHex ? 'ring-2 ring-indigo-600 ring-offset-2 border-white scale-105' : 'border-slate-300'}"
+                    style="background:${c.hex}"></button>
+            `).join('');
+        }
+
+        function selectStudioProduct(id) {
+            state.productId = id;
+            state.view = 'front';
+            const prod = PRODUCTS[id];
+            state.size = prod.sizes.includes('L') ? 'L' : prod.sizes[0];
+            document.getElementById('studioViewToggle').classList.toggle('hidden', !prod.hasBack);
+            setStudioView('front', false);
+            renderStudioStrips();
+            renderStudioSizes();
+            updateStudioPrice();
+            renderCanvas();
+        }
+
+        function setStudioView(v, redraw = true) {
+            state.view = v;
+            document.getElementById('btnViewFront').className = v === 'front' ? 'px-3 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white transition' : 'px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600 transition';
+            document.getElementById('btnViewBack').className = v === 'back' ? 'px-3 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white transition' : 'px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600 transition';
+            if (redraw) renderCanvas();
+        }
+
+        function selectStudioColor(hex, name) {
+            state.colorHex = hex;
+            state.colorName = name;
+            document.getElementById('studioColorName').textContent = name;
+            renderStudioStrips();
+            renderCanvas();
+        }
+
+        function renderStickerLibrary() {
+            document.getElementById('stickerLibrary').innerHTML = STICKERS.map((s, i) => `
+                <button onclick="addStickerLayer(${i})" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-indigo-500 active:scale-95 transition flex flex-col items-center">
+                    <div class="w-11 h-11">${s.svg}</div>
+                    <span class="text-[9px] font-bold text-slate-600 mt-1">${s.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function addStickerLayer(idx, notify = true) {
+            const st = STICKERS[idx];
+            const blob = new Blob([st.svg], { type: 'image/svg+xml;charset=utf-8' });
+            const reader = new FileReader();
+            reader.onload = e => createImageLayer(e.target.result, st.name, notify);
+            reader.readAsDataURL(blob);
+        }
+
+        function handleGalleryUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => createImageLayer(e.target.result, file.name, true);
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function createImageLayer(dataUrl, label, notify = true) {
+            const img = new Image();
+            img.onload = () => {
+                const layer = {
+                    id: 'L-' + Date.now() + Math.random().toString(36).slice(2, 5),
+                    type: 'image',
+                    label: label.slice(0, 12),
+                    img: img,
+                    src: dataUrl,
+                    x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, flipX: false
+                };
+                state.layers.push(layer);
+                state.activeLayerId = layer.id;
+                syncTransformUI();
+                renderCanvas();
+                if (notify) showToast('تمت إضافة الصورة على المجسم');
+            };
+            img.src = dataUrl;
+        }
+
+        function addTextLayer() {
+            const txt = document.getElementById('textInput').value.trim();
+            if (!txt) {
+                showToast('اكتب نصاً أولاً', 'error');
+                return;
+            }
+            const layer = {
+                id: 'T-' + Date.now(),
+                type: 'text',
+                label: txt.slice(0, 10),
+                text: txt,
+                font: document.getElementById('textFont').value,
+                color: document.getElementById('textColorPicker').value,
+                outline: document.getElementById('textOutline').checked,
+                x: 0, y: 60, scale: 1, rotation: 0, opacity: 1, flipX: false
+            };
+            state.layers.push(layer);
+            state.activeLayerId = layer.id;
+            document.getElementById('textInput').value = '';
+            syncTransformUI();
+            renderCanvas();
+            showToast('تمت إضافة النص على المجسم');
+        }
+
+        function getActiveLayer() {
+            return state.layers.find(l => l.id === state.activeLayerId) || state.layers[state.layers.length - 1] || null;
+        }
+
+        function updateSelectedTextStyle() {
+            const l = getActiveLayer();
+            if (l && l.type === 'text') {
+                l.font = document.getElementById('textFont').value;
+                l.color = document.getElementById('textColorPicker').value;
+                l.outline = document.getElementById('textOutline').checked;
+                renderCanvas();
+            }
+        }
+
+        function setQuickTextColor(hex) {
+            document.getElementById('textColorPicker').value = hex;
+            updateSelectedTextStyle();
+        }
+
+        function syncTransformUI() {
+            const strip = document.getElementById('layersStrip');
+            if (state.layers.length === 0) {
+                strip.innerHTML = `<span class="text-[11px] text-slate-400 font-bold">لا توجد طبقات حالياً — أضف صورة أو نصاً</span>`;
+            } else {
+                strip.innerHTML = state.layers.map((l, idx) => `
+                    <button onclick="selectLayer('${l.id}')" class="shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-extrabold border transition ${l.id === state.activeLayerId ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">
+                        ${l.type === 'image' ? '🖼️' : '🔤'} ${l.label || ('طبقة ' + (idx + 1))}
+                    </button>
+                `).join('');
+            }
+
+            const l = getActiveLayer();
+            if (!l) return;
+            document.getElementById('rngScale').value = Math.round(l.scale * 100);
+            document.getElementById('lblScale').textContent = Math.round(l.scale * 100) + '%';
+            document.getElementById('rngRotate').value = Math.round(l.rotation);
+            document.getElementById('lblRotate').textContent = Math.round(l.rotation) + '°';
+            document.getElementById('rngOpacity').value = Math.round(l.opacity * 100);
+            document.getElementById('lblOpacity').textContent = Math.round(l.opacity * 100) + '%';
+        }
+
+        function selectLayer(id) {
+            state.activeLayerId = id;
+            syncTransformUI();
+            renderCanvas();
+        }
+
+        function onSliderTransform(prop, val) {
+            const l = getActiveLayer();
+            if (!l) return;
+            if (prop === 'scale') { l.scale = val / 100; document.getElementById('lblScale').textContent = val + '%'; }
+            if (prop === 'rotation') { l.rotation = parseFloat(val); document.getElementById('lblRotate').textContent = val + '°'; }
+            if (prop === 'opacity') { l.opacity = val / 100; document.getElementById('lblOpacity').textContent = val + '%'; }
+            renderCanvas();
+        }
+
+        function centerActiveLayer() {
+            const l = getActiveLayer();
+            if (!l) return;
+            l.x = 0; l.y = 0;
+            renderCanvas();
+        }
+
+        function flipActiveLayer() {
+            const l = getActiveLayer();
+            if (!l) return;
+            l.flipX = !l.flipX;
+            renderCanvas();
+        }
+
+        function deleteActiveLayer() {
+            if (!state.activeLayerId) return;
+            state.layers = state.layers.filter(l => l.id !== state.activeLayerId);
+            state.activeLayerId = state.layers[state.layers.length - 1]?.id || null;
+            syncTransformUI();
+            renderCanvas();
+            showToast('تم حذف الطبقة');
+        }
+
+        function toggleSafeZone() {
+            state.showSafeZone = !state.showSafeZone;
+            document.getElementById('btnSafeZone').classList.toggle('text-indigo-600', state.showSafeZone);
+            document.getElementById('btnSafeZone').classList.toggle('text-slate-400', !state.showSafeZone);
+            renderCanvas();
+        }
+
+        function renderStudioSizes() {
+            const sizes = PRODUCTS[state.productId].sizes;
+            document.getElementById('studioSizePills').innerHTML = sizes.map(s => `
+                <button onclick="state.size='${s}'; renderStudioSizes();" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${s === state.size ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">${s}</button>
+            `).join('');
+        }
+
+        function stepStudioQty(delta) {
+            state.qty = Math.max(1, state.qty + delta);
+            document.getElementById('studioQtyVal').textContent = state.qty;
+            updateStudioPrice();
+        }
+
+        function getStudioUnitUSD() {
+            const pKey = document.getElementById('studioPrintType').value;
+            return PRODUCTS[state.productId].baseUSD + PRINT_TYPES[pKey].extraUSD;
+        }
+
+        function updateStudioPrice() {
+            document.getElementById('studioTotalPrice').textContent = formatPrice(getStudioUnitUSD() * state.qty);
+        }
+
+        /* =====================================================================
+           8. TOUCH GESTURES (DRAG + TWO-FINGER PINCH ZOOM & ROTATE)
+           ===================================================================== */
+        function setupTouchAndMouseGestures() {
+            let mode = 'none'; // 'drag' | 'pinch'
+            let startX = 0, startY = 0, origX = 0, origY = 0;
+            let startDist = 0, startAngle = 0, origScale = 1, origRot = 0;
+
+            const toLogical = (clientX, clientY) => {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: (clientX - rect.left) * (LOGICAL_SIZE / rect.width),
+                    y: (clientY - rect.top) * (LOGICAL_SIZE / rect.height)
+                };
+            };
+
+            const getTouchMetrics = (t1, t2) => {
+                const dx = t2.clientX - t1.clientX;
+                const dy = t2.clientY - t1.clientY;
+                return {
+                    dist: Math.hypot(dx, dy),
+                    angle: Math.atan2(dy, dx) * (180 / Math.PI)
+                };
+            };
+
+            // Mouse events
+            canvas.addEventListener('mousedown', e => {
+                const l = getActiveLayer();
+                if (!l) return;
+                mode = 'drag';
+                const pt = toLogical(e.clientX, e.clientY);
+                startX = pt.x; startY = pt.y; origX = l.x; origY = l.y;
+            });
+
+            window.addEventListener('mousemove', e => {
+                if (mode !== 'drag') return;
+                const l = getActiveLayer();
+                if (!l) return;
+                const pt = toLogical(e.clientX, e.clientY);
+                l.x = origX + (pt.x - startX);
+                l.y = origY + (pt.y - startY);
+                renderCanvas();
+            });
+
+            window.addEventListener('mouseup', () => { mode = 'none'; });
+
+            // Touch events (prevent page scroll inside canvas!)
+            canvas.addEventListener('touchstart', e => {
+                const l = getActiveLayer();
+                if (!l) return;
+                e.preventDefault();
+                if (e.touches.length === 1) {
+                    mode = 'drag';
+                    const pt = toLogical(e.touches[0].clientX, e.touches[0].clientY);
+                    startX = pt.x; startY = pt.y; origX = l.x; origY = l.y;
+                } else if (e.touches.length === 2) {
+                    mode = 'pinch';
+                    const m = getTouchMetrics(e.touches[0], e.touches[1]);
+                    startDist = m.dist;
+                    startAngle = m.angle;
+                    origScale = l.scale;
+                    origRot = l.rotation;
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', e => {
+                const l = getActiveLayer();
+                if (!l || mode === 'none') return;
+                e.preventDefault();
+                if (mode === 'drag' && e.touches.length === 1) {
+                    const pt = toLogical(e.touches[0].clientX, e.touches[0].clientY);
+                    l.x = origX + (pt.x - startX);
+                    l.y = origY + (pt.y - startY);
+                    renderCanvas();
+                } else if (mode === 'pinch' && e.touches.length === 2) {
+                    const m = getTouchMetrics(e.touches[0], e.touches[1]);
+                    l.scale = Math.max(0.2, Math.min(2.6, origScale * (m.dist / startDist)));
+                    l.rotation = origRot + (m.angle - startAngle);
+                    syncTransformUI();
+                    renderCanvas();
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', () => { mode = 'none'; });
+        }
+
+        /* =====================================================================
+           9. REALISTIC MOCKUP CANVAS RENDERER
+           ===================================================================== */
+        function traceSilhouette(c, id, view) {
+            c.beginPath();
+            if (id === 'tshirt') {
+                c.moveTo(315, 115);
+                c.quadraticCurveTo(400, view === 'front' ? 172 : 132, 485, 115);
+                c.lineTo(585, 145); c.lineTo(715, 275); c.lineTo(635, 365);
+                c.lineTo(575, 300); c.lineTo(585, 695);
+                c.quadraticCurveTo(400, 715, 215, 695);
+                c.lineTo(225, 300); c.lineTo(165, 365); c.lineTo(85, 275); c.lineTo(215, 145);
+                c.closePath();
+            } else if (id === 'hoodie') {
+                c.moveTo(295, 165);
+                c.quadraticCurveTo(300, 65, 400, 65);
+                c.quadraticCurveTo(500, 65, 505, 165);
+                c.lineTo(595, 200); c.lineTo(715, 520); c.lineTo(635, 545);
+                c.lineTo(565, 320); c.lineTo(575, 695);
+                c.quadraticCurveTo(400, 712, 225, 695);
+                c.lineTo(235, 320); c.lineTo(165, 545); c.lineTo(85, 520); c.lineTo(205, 200);
+                c.closePath();
+            } else if (id === 'mug') {
+                c.moveTo(190, 195); c.lineTo(540, 195); c.lineTo(540, 585);
+                c.quadraticCurveTo(540, 635, 365, 635);
+                c.quadraticCurveTo(190, 635, 190, 585);
+                c.closePath();
+            } else if (id === 'totebag') {
+                c.moveTo(210, 265); c.lineTo(590, 265); c.lineTo(610, 695);
+                c.quadraticCurveTo(400, 715, 190, 695);
+                c.closePath();
+            } else if (id === 'phonecase') {
+                const x = 235, y = 95, w = 330, h = 610, r = 52;
+                c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+                c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+                c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
+                c.closePath();
+            } else if (id === 'cap') {
+                c.moveTo(185, 480);
+                c.bezierCurveTo(185, 200, 615, 200, 615, 480);
+                c.quadraticCurveTo(400, 455, 185, 480);
+                c.closePath();
+            }
+        }
+
+        function renderCanvas(hideGuides = false) {
+            const prod = PRODUCTS[state.productId];
+            const isRealistic = document.getElementById('realisticBlendCheck').checked;
+            ctx.clearRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+
+            // 1. Pre-silhouette details (Mug Handle, Tote Straps, Cap Button)
+            if (state.productId === 'mug') {
+                ctx.save();
+                ctx.beginPath(); ctx.moveTo(535, 265); ctx.bezierCurveTo(685, 255, 685, 535, 535, 520);
+                ctx.lineWidth = 44; ctx.lineCap = 'round'; ctx.strokeStyle = state.colorHex;
+                ctx.shadowColor = 'rgba(15,23,42,0.22)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8;
+                ctx.stroke();
+                ctx.restore();
+            } else if (state.productId === 'totebag') {
+                ctx.save();
+                ctx.beginPath(); ctx.moveTo(295, 275); ctx.bezierCurveTo(295, 70, 505, 70, 505, 275);
+                ctx.lineWidth = 30; ctx.strokeStyle = state.colorHex; ctx.stroke();
+                ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.stroke();
+                ctx.restore();
+            } else if (state.productId === 'cap') {
+                ctx.save();
+                ctx.beginPath(); ctx.arc(400, 262, 14, 0, Math.PI * 2);
+                ctx.fillStyle = state.colorHex; ctx.fill();
+                ctx.restore();
+            }
+
+            // 2. Base Product Fill + Drop Shadow
+            ctx.save();
+            traceSilhouette(ctx, state.productId, state.view);
+            ctx.fillStyle = state.colorHex;
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+            ctx.shadowBlur = 28;
+            ctx.shadowOffsetY = 12;
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            traceSilhouette(ctx, state.productId, state.view);
+            ctx.strokeStyle = 'rgba(15,23,42,0.09)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+
+            // 3. Render User Layers (Clipped inside Silhouette)
+            ctx.save();
+            traceSilhouette(ctx, state.productId, state.view);
+            ctx.clip();
+
+            const pa = prod.printArea;
+            const isDarkBase = PRODUCT_COLORS.find(c => c.hex === state.colorHex)?.isDark;
+
+            state.layers.forEach(l => {
+                ctx.save();
+                ctx.translate(pa.x + pa.w / 2 + l.x, pa.y + pa.h / 2 + l.y);
+                ctx.rotate((l.rotation * Math.PI) / 180);
+                ctx.scale(l.scale * (l.flipX ? -1 : 1), l.scale);
+                ctx.globalAlpha = l.opacity;
+
+                if (l.type === 'image' && l.img) {
+                    if (isRealistic && !isDarkBase) ctx.globalCompositeOperation = 'multiply';
+                    const maxDim = Math.min(pa.w, pa.h) * 0.8;
+                    const ratio = Math.min(maxDim / l.img.width, maxDim / l.img.height);
+                    const dw = l.img.width * ratio;
+                    const dh = l.img.height * ratio;
+                    ctx.drawImage(l.img, -dw / 2, -dh / 2, dw, dh);
+                } else if (l.type === 'text') {
+                    ctx.font = `900 44px "${l.font}", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    if (l.outline) {
+                        ctx.lineWidth = 6;
+                        ctx.strokeStyle = l.color === '#ffffff' ? '#0f172a' : '#ffffff';
+                        ctx.strokeText(l.text, 0, 0);
+                    }
+                    ctx.fillStyle = l.color;
+                    ctx.fillText(l.text, 0, 0);
+                }
+                ctx.restore();
+            });
+
+            // 4. Realistic 3D Lighting, Fabric Folds & Structural Details
+            const vol = ctx.createLinearGradient(150, 0, 650, 0);
+            if (state.productId === 'mug') {
+                vol.addColorStop(0, 'rgba(0,0,0,0.28)');
+                vol.addColorStop(0.2, 'rgba(255,255,255,0.32)');
+                vol.addColorStop(0.4, 'rgba(255,255,255,0.03)');
+                vol.addColorStop(0.75, 'rgba(0,0,0,0.05)');
+                vol.addColorStop(1, 'rgba(0,0,0,0.34)');
+            } else {
+                vol.addColorStop(0, 'rgba(0,0,0,0.16)');
+                vol.addColorStop(0.25, 'rgba(255,255,255,0.08)');
+                vol.addColorStop(0.75, 'rgba(0,0,0,0.04)');
+                vol.addColorStop(1, 'rgba(0,0,0,0.2)');
+            }
+            ctx.fillStyle = vol;
+            ctx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+
+            if (isRealistic && ['tshirt', 'hoodie', 'totebag'].includes(state.productId)) {
+                ctx.globalCompositeOperation = 'multiply';
+                [[230, 310, 320, 560], [570, 310, 490, 580], [360, 520, 410, 690]].forEach(([x1, y1, x2, y2]) => {
+                    const g = ctx.createLinearGradient(x1, y1, x2, y2);
+                    g.addColorStop(0, 'rgba(0,0,0,0)');
+                    g.addColorStop(0.5, 'rgba(15,23,42,0.08)');
+                    g.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 + 25, (y1 + y2) / 2, x2, y2);
+                    ctx.lineTo(x2 + 32, y2); ctx.quadraticCurveTo((x1 + x2) / 2 + 52, (y1 + y2) / 2, x1 + 22, y1);
+                    ctx.closePath(); ctx.fill();
+                });
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            // Specific product details
+            if (state.productId === 'tshirt') {
+                ctx.beginPath();
+                ctx.moveTo(315, 115);
+                ctx.quadraticCurveTo(400, state.view === 'front' ? 182 : 142, 485, 115);
+                ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 10; ctx.stroke();
+            } else if (state.productId === 'hoodie' && state.view === 'front') {
+                ctx.beginPath(); ctx.moveTo(290, 520); ctx.lineTo(510, 520); ctx.lineTo(535, 650); ctx.lineTo(265, 650); ctx.closePath();
+                ctx.fillStyle = 'rgba(0,0,0,0.06)'; ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 2.5; ctx.stroke();
+            } else if (state.productId === 'mug') {
+                ctx.beginPath(); ctx.ellipse(365, 195, 175, 20, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+            } else if (state.productId === 'phonecase') {
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.roundRect(265, 125, 130, 135, 28); ctx.fill();
+                [[300, 160], [300, 225], [360, 192]].forEach(([lx, ly]) => {
+                    ctx.beginPath(); ctx.arc(lx, ly, 23, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill();
+                    ctx.lineWidth = 4; ctx.strokeStyle = '#475569'; ctx.stroke();
+                    ctx.beginPath(); ctx.arc(lx, ly, 11, 0, Math.PI * 2); ctx.fillStyle = '#020617'; ctx.fill();
+                    ctx.beginPath(); ctx.arc(lx - 4, ly - 4, 4, 0, Math.PI * 2); ctx.fillStyle = 'rgba(56,189,248,0.6)'; ctx.fill();
+                });
+            }
+
+            ctx.restore();
+
+            // Cap Brim (post-clip)
+            if (state.productId === 'cap') {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(175, 475); ctx.quadraticCurveTo(400, 420, 625, 475);
+                ctx.quadraticCurveTo(645, 545, 400, 565); ctx.quadraticCurveTo(155, 545, 175, 475);
+                ctx.closePath(); ctx.fillStyle = state.colorHex; ctx.fill();
+                ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fill();
+                ctx.restore();
+            }
+
+            // 5. Safe Print Area Guide
+            if (!hideGuides && state.showSafeZone) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(79, 70, 229, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([8, 6]);
+                ctx.strokeRect(pa.x, pa.y, pa.w, pa.h);
+                ctx.restore();
+            }
+        }
+
+        function captureCleanSnapshot() {
+            renderCanvas(true);
+            const url = canvas.toDataURL('image/png', 1.0);
+            renderCanvas(false);
+            return url;
+        }
+
+        function downloadStudioPNG() {
+            const a = document.createElement('a');
+            a.download = `printpro-${state.productId}-${Date.now()}.png`;
+            a.href = captureCleanSnapshot();
+            a.click();
+            showToast('تم حفظ صورة المجسم بنجاح');
+        }
+
+        /* =====================================================================
+           10. CART & CHECKOUT LOGIC
+           ===================================================================== */
+        function addDesignToCart() {
+            if (state.layers.length === 0) {
+                showToast('أضف صورة أو نصاً على المجسم أولاً', 'error');
+                return;
+            }
+            const prod = PRODUCTS[state.productId];
+            const pKey = document.getElementById('studioPrintType').value;
+            const imgLayer = state.layers.find(l => l.type === 'image');
+
+            state.cart.push({
+                id: 'C-' + Date.now(),
+                productName: prod.name,
+                colorName: state.colorName,
+                colorHex: state.colorHex,
+                size: state.size,
+                printTypeName: PRINT_TYPES[pKey].name,
+                qty: state.qty,
+                unitUSD: getStudioUnitUSD(),
+                mockupSnapshot: captureCleanSnapshot(),
+                originalArtwork: imgLayer ? imgLayer.src : null
+            });
+
+            localStorage.setItem('pp_pwa_cart', JSON.stringify(state.cart));
+            updateBadges();
+            showToast('تمت الإضافة إلى السلة ✓');
+        }
+
+        function renderCart() {
+            const empty = document.getElementById('cartEmpty');
+            const body = document.getElementById('cartBody');
+            if (state.cart.length === 0) {
+                empty.classList.remove('hidden');
+                body.classList.add('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+            body.classList.remove('hidden');
+
+            let subUSD = 0;
+            document.getElementById('cartList').innerHTML = state.cart.map((item, idx) => {
+                subUSD += item.unitUSD * item.qty;
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3 shadow-sm">
+                        <img src="${item.mockupSnapshot}" onclick="openLightbox('${item.mockupSnapshot}', '${item.productName}')" class="w-18 h-18 w-[72px] h-[72px] rounded-xl bg-slate-50 border border-slate-100 object-contain shrink-0 cursor-pointer">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-xs font-black text-slate-900 truncate">${item.productName}</h4>
+                            <p class="text-[10px] font-bold text-slate-500 mt-0.5">${item.colorName} • مقاس ${item.size} • ${item.printTypeName}</p>
+                            <div class="flex items-center justify-between mt-2">
+                                <span class="text-xs font-black text-indigo-600">${formatPrice(item.unitUSD * item.qty)}</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="updateCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-slate-100 font-black text-xs">-</button>
+                                    <span class="text-xs font-extrabold w-4 text-center">${item.qty}</span>
+                                    <button onclick="updateCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-slate-100 font-black text-xs">+</button>
+                                    <button onclick="removeCartItem(${idx})" class="text-rose-500 text-xs font-bold mr-1">حذف</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('cartSubtotal').textContent = formatPrice(subUSD);
+            document.getElementById('cartShipping').textContent = formatPrice(SHIPPING_USD);
+            document.getElementById('cartGrandTotal').textContent = formatPrice(subUSD + SHIPPING_USD);
+        }
+
+        function updateCartQty(idx, delta) {
+            state.cart[idx].qty = Math.max(1, state.cart[idx].qty + delta);
+            localStorage.setItem('pp_pwa_cart', JSON.stringify(state.cart));
+            updateBadges();
+            renderCart();
+        }
+
+        function removeCartItem(idx) {
+            state.cart.splice(idx, 1);
+            localStorage.setItem('pp_pwa_cart', JSON.stringify(state.cart));
+            updateBadges();
+            renderCart();
+        }
+
+        function submitOrder(e) {
+            e.preventDefault();
+            if (state.cart.length === 0) return;
+
+            const subUSD = state.cart.reduce((s, i) => s + i.unitUSD * i.qty, 0);
+            const order = {
+                id: 'PP-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000),
+                date: new Date().toLocaleDateString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                customer: {
+                    name: document.getElementById('chkName').value.trim(),
+                    phone: document.getElementById('chkPhone').value.trim(),
+                    address: document.getElementById('chkAddress').value.trim(),
+                    notes: document.getElementById('chkNotes').value.trim(),
+                    payment: document.querySelector('input[name="payMethod"]:checked').value
+                },
+                items: [...state.cart],
+                subtotalUSD: subUSD,
+                shippingUSD: SHIPPING_USD,
+                totalUSD: subUSD + SHIPPING_USD,
+                status: 'جديد'
+            };
+
+            state.orders.unshift(order);
+            localStorage.setItem('pp_pwa_orders', JSON.stringify(state.orders));
+            state.cart = [];
+            localStorage.setItem('pp_pwa_cart', '[]');
+            document.getElementById('checkoutForm').reset();
+            updateBadges();
+            renderCart();
+            openReceiptModal(order);
+        }
+
+        function openReceiptModal(order) {
+            document.getElementById('recOrderId').textContent = order.id;
+            document.getElementById('recCustName').textContent = order.customer.name;
+            document.getElementById('recCustPhone').textContent = order.customer.phone;
+            document.getElementById('recCustAddr').textContent = order.customer.address;
+            document.getElementById('recPayMethod').textContent = order.customer.payment;
+            document.getElementById('recTotal').textContent = formatPrice(order.totalUSD);
+
+            document.getElementById('recItems').innerHTML = order.items.map(i => `
+                <div class="flex items-center justify-between bg-slate-50 p-2 rounded-xl text-[11px]">
+                    <div class="flex items-center gap-2">
+                        <img src="${i.mockupSnapshot}" class="w-10 h-10 rounded-lg bg-white object-contain border border-slate-200">
+                        <div>
+                            <strong class="block text-slate-800">${i.productName} (×${i.qty})</strong>
+                            <span class="text-slate-500">${i.colorName} | ${i.size}</span>
+                        </div>
+                    </div>
+                    <strong class="text-indigo-600">${formatPrice(i.unitUSD * i.qty)}</strong>
+                </div>
+            `).join('');
+
+            let msg = `مرحباً ${state.shopSettings.name}، طلب طباعة جديد:\n`;
+            msg += `رقم الطلب: ${order.id}\nالاسم: ${order.customer.name}\nالجوال: ${order.customer.phone}\nالعنوان: ${order.customer.address}\nالدفع: ${order.customer.payment}\n\nالمنتجات:\n`;
+            order.items.forEach((i, idx) => {
+                msg += `${idx + 1}. ${i.productName} (${i.colorName} - ${i.size} - ${i.printTypeName}) ×${i.qty}\n`;
+            });
+            msg += `\nالإجمالي شامل التوصيل: ${formatPrice(order.totalUSD)}`;
+            const cleanPhone = (state.shopSettings.whatsapp || '').replace(/[^\d]/g, '');
+            document.getElementById('recWhatsAppBtn').href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+
+            document.getElementById('receiptModal').classList.remove('hidden');
+        }
+
+        /* =====================================================================
+           11. ORDERS TRACKING & ADMIN DASHBOARD
+           ===================================================================== */
+        function switchOrdersSubTab(sub) {
+            document.getElementById('ordersCustomerView').classList.toggle('hidden', sub !== 'customer');
+            document.getElementById('ordersAdminView').classList.toggle('hidden', sub !== 'admin');
+            document.getElementById('osub-customer').className = sub === 'customer' ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm transition' : 'py-2 rounded-xl text-xs font-bold text-slate-600 transition';
+            document.getElementById('osub-admin').className = sub === 'admin' ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm transition' : 'py-2 rounded-xl text-xs font-bold text-slate-600 transition';
+            renderOrdersViews();
+        }
+
+        function applyShopSettingsUI() {
+            document.getElementById('headerShopName').textContent = state.shopSettings.name || 'برنت برو';
+            document.getElementById('adminShopName').value = state.shopSettings.name || '';
+            document.getElementById('adminShopWhatsApp').value = state.shopSettings.whatsapp || '';
+        }
+
+        function saveShopSettings() {
+            state.shopSettings = {
+                name: document.getElementById('adminShopName').value.trim() || 'برنت برو',
+                whatsapp: document.getElementById('adminShopWhatsApp').value.trim()
+            };
+            localStorage.setItem('pp_pwa_settings', JSON.stringify(state.shopSettings));
+            applyShopSettingsUI();
+            showToast('تم حفظ إعدادات المطبعة ✓');
+        }
+
+        const STATUS_STEPS = ['جديد', 'قيد المراجعة', 'قيد الطباعة', 'جاهز للتسليم', 'مكتمل'];
+
+        function renderOrdersViews() {
+            // 1. Customer Tracking View
+            const cView = document.getElementById('ordersCustomerView');
+            if (state.orders.length === 0) {
+                cView.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs font-bold text-slate-400">لا توجد طلبات حتى الآن</div>`;
+            } else {
+                cView.innerHTML = state.orders.map(o => {
+                    const stepIdx = Math.max(0, STATUS_STEPS.indexOf(o.status));
+                    const pct = ((stepIdx + 1) / STATUS_STEPS.length) * 100;
+                    return `
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs font-black text-indigo-600">${o.id}</span>
+                                    <span class="text-[10px] text-slate-400 block">${o.date}</span>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">${o.status}</span>
+                            </div>
+                            <!-- Progress Bar -->
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-l from-indigo-600 to-violet-500 rounded-full transition-all" style="width:${pct}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs pt-1">
+                                <span class="text-slate-500 font-bold">${o.items.length} منتج</span>
+                                <strong class="text-slate-900">${formatPrice(o.totalUSD)}</strong>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 2. Admin Dashboard View
+            document.getElementById('kpiTotal').textContent = state.orders.length;
+            document.getElementById('kpiPending').textContent = state.orders.filter(o => o.status !== 'مكتمل').length;
+            const totalSales = state.orders.reduce((s, o) => s + o.totalUSD, 0);
+            document.getElementById('kpiSales').textContent = formatPrice(totalSales);
+
+            document.getElementById('adminOrdersList').innerHTML = state.orders.map(o => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3 shadow-sm">
+                    <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <div>
+                            <strong class="text-xs text-indigo-600 block">${o.id}</strong>
+                            <span class="text-[11px] font-bold text-slate-800">${o.customer.name} • ${o.customer.phone}</span>
+                            <span class="text-[10px] text-slate-400 block">${o.customer.address}</span>
+                        </div>
+                        <select onchange="updateOrderStatus('${o.id}', this.value)" class="px-2 py-1 text-[10px] font-extrabold border border-slate-200 rounded-xl bg-slate-50 outline-none">
+                            ${STATUS_STEPS.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        ${o.items.map(i => `
+                            <div class="flex items-center gap-2.5 bg-slate-50 p-2 rounded-xl">
+                                <img src="${i.mockupSnapshot}" onclick="openLightbox('${i.mockupSnapshot}', '${i.productName}')" class="w-14 h-14 rounded-lg bg-white border border-slate-200 object-contain shrink-0 cursor-pointer">
+                                <div class="flex-1 min-w-0">
+                                    <strong class="text-[11px] text-slate-800 block truncate">${i.productName} (×${i.qty})</strong>
+                                    <span class="text-[10px] text-slate-500">${i.colorName} | ${i.size} | ${i.printTypeName}</span>
+                                    <div class="flex gap-1.5 mt-1.5">
+                                        <a href="${i.mockupSnapshot}" download="mockup-${o.id}.png" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[9px] font-bold">تحميل المجسم</a>
+                                        ${i.originalArtwork ? `<a href="${i.originalArtwork}" download="print-file-${o.id}.png" class="px-2 py-1 rounded-lg bg-slate-800 text-white text-[9px] font-bold">ملف الطباعة الأصلي</a>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateOrderStatus(orderId, newStatus) {
+            const ord = state.orders.find(o => o.id === orderId);
+            if (ord) {
+                ord.status = newStatus;
+                localStorage.setItem('pp_pwa_orders', JSON.stringify(state.orders));
+                updateBadges();
+                renderOrdersViews();
+                showToast(`تم تحديث حالة الطلب إلى "${newStatus}"`);
+            }
+        }
+
+        function openLightbox(src, title) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxTitle').textContent = title;
+            document.getElementById('lightboxModal').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
